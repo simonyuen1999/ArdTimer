@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="1200" viewBox="0 0 1620 1200"
+     font-family="Segoe UI, Arial, Helvetica, sans-serif">
+  <title>ArdTimer circuit diagram</title>
+  <desc>Arduino Pro Mini countdown timer: USB-C charger feeding a TP4056 and the horn inlet,
+  18650 cell, CKCS BS01 5 V boost, SSD1306 OLED, a start/+1/reset button, 3 preset jumpers,
+  relay module driving the horn control leads.</desc>
+
+  <style>
+    .bg      { fill: #ffffff; }
+    .box     { fill: #f8fafc; stroke: #334155; stroke-width: 2; }
+    .boxline { fill: #ffffff; stroke: #334155; stroke-width: 2; }
+    .t       { fill: #0f172a; font-size: 15px; font-weight: 600; }
+    .tbig    { fill: #0f172a; font-size: 22px; font-weight: 700; }
+    .sub     { fill: #475569; font-size: 11px; }
+    .pin     { fill: #1e293b; font-size: 11px; }
+    .pinS    { fill: #334155; font-size: 10px; }
+    .note    { fill: #64748b; font-size: 10px; }
+    .wire    { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .gnd     { stroke: #111827; stroke-width: 2.5; stroke-linecap: round; fill: none; }
+    .badge   { fill: #ffffff; stroke: #dc2626; stroke-width: 2.5; }
+    .badgeTx { fill: #b91c1c; font-size: 10px; font-weight: 700; }
+    .dot     { stroke: none; }
+    .cap     { stroke: #dc2626; stroke-width: 4; stroke-linecap: round; }
+  </style>
+
+  <rect class="bg" x="0" y="0" width="1620" height="1200"/>
+
+  <!-- ============ title ============ -->
+  <text class="tbig" x="40" y="34">ArdTimer — Circuit Diagram</text>
+  <text class="sub" x="40" y="56">Arduino Pro Mini · ATmega328P · 5 V / 16 MHz · SSD1306 128×64 · relay-fired USB-C horn</text>
+
+  <!-- ============ legend ============ -->
+  <rect class="box" x="40" y="70" width="330" height="450" rx="8"/>
+  <text class="t" x="58" y="96">Legend</text>
+
+  <line class="wire" x1="60" y1="114" x2="108" y2="114" stroke="#dc2626"/>
+  <text class="pin" x="120" y="118">+5 V rail (BS01 boost output 5 V)</text>
+  <line class="wire" x1="60" y1="138" x2="108" y2="138" stroke="#ea580c"/>
+  <text class="pin" x="120" y="142">Charge / battery (VBUS, VBAT)</text>
+  <line class="wire" x1="60" y1="162" x2="108" y2="162" stroke="#111827"/>
+  <text class="pin" x="120" y="166">GND (single common ground)</text>
+  <line class="wire" x1="60" y1="186" x2="108" y2="186" stroke="#7c3aed"/>
+  <text class="pin" x="120" y="190">I²C bus (SDA / SCL)</text>
+  <line class="wire" x1="60" y1="210" x2="108" y2="210" stroke="#16a34a"/>
+  <text class="pin" x="120" y="214">Button inputs</text>
+  <line class="wire" x1="60" y1="234" x2="108" y2="234" stroke="#0d9488"/>
+  <text class="pin" x="120" y="238">Preset jumpers (10 kΩ pull-ups)</text>
+  <line class="wire" x1="60" y1="258" x2="108" y2="258" stroke="#2563eb"/>
+  <text class="pin" x="120" y="262">Relay coil drive (D4)</text>
+  <line class="wire" x1="60" y1="282" x2="108" y2="282" stroke="#a16207"/>
+  <text class="pin" x="120" y="286">Relay dry contact (horn)</text>
+
+  <text class="note" x="58" y="314">• Wires crossing without a dot are not connected.</text>
+  <text class="note" x="58" y="332">• GND symbol = common ground node.</text>
+  <text class="note" x="58" y="350">• SW1 uses the AVR internal pull-up only.</text>
+  <text class="note" x="58" y="368">• SW1: press at 0:00 starts, tap while</text>
+  <text class="note" x="58" y="382">  counting adds a minute, hold resets.</text>
+  <text class="note" x="58" y="400">• Jumper fitted = 1 (pin pulled to GND).</text>
+  <text class="note" x="58" y="418">• JP1–JP3 sit on 10 kΩ pull-ups to +5 V;</text>
+  <text class="note" x="58" y="432">  open jumper reads 0, fitted reads 1.</text>
+  <text class="note" x="58" y="450">• RAW stays open; VCC is fed with 5 V.</text>
+  <text class="note" x="58" y="468">• Relay COM–NO only shorts the horn leads.</text>
+  <text class="note" x="58" y="486">• TP4056 IN−/OUT− are one node, so charger</text>
+  <text class="note" x="58" y="500">  GND and system GND are the same net.</text>
+
+  <!-- ============ wires ============ -->
+  <!-- charge / battery -->
+  <path class="wire" stroke="#ea580c" d="M240,770 H320"/>
+  <path class="wire" stroke="#ea580c" d="M240,810 H320"/>
+  <path class="wire" stroke="#ea580c" d="M520,770 H600"/>
+  <path class="wire" stroke="#ea580c" d="M520,810 H600"/>
+  <path class="wire" stroke="#ea580c" d="M370,890 V930"/>
+  <path class="wire" stroke="#ea580c" d="M470,890 V930"/>
+  <path class="wire" stroke="#ea580c" d="M275,770 V1080 H1300 V900"/>
+  <path class="wire" stroke="#ea580c" d="M250,810 V1110 H1380 V900"/>
+  <circle class="dot" fill="#ea580c" cx="275" cy="770" r="5"/>
+  <circle class="dot" fill="#ea580c" cx="250" cy="810" r="5"/>
+
+  <!-- +5 V -->
+  <path class="wire" stroke="#dc2626" d="M700,720 V680"/>
+  <path class="wire" stroke="#dc2626" d="M520,85 H460"/>
+  <path class="wire" stroke="#dc2626" d="M1250,470 V503"/>
+  <path class="wire" stroke="#dc2626" d="M1130,676 V700"/>
+  <path class="wire" stroke="#dc2626" d="M1130,712 V740"/>
+
+  <!-- I2C -->
+  <path class="wire" stroke="#7c3aed" d="M620,170 V210"/>
+  <path class="wire" stroke="#7c3aed" d="M700,170 V210"/>
+
+  <!-- buttons -->
+  <path class="wire" stroke="#16a34a" d="M860,270 H930"/>
+  <path class="wire" stroke="#16a34a" d="M1020,270 H1070"/>
+
+  <!-- jumpers -->
+  <!-- jumpers (JP3 = D5, JP2 = D6, JP1 = D7) + 10k pull-ups -->
+  <path class="wire" stroke="#0d9488" d="M860,460 H960"/>
+  <path class="wire" stroke="#0d9488" d="M1030,460 H1070"/>
+  <path class="wire" stroke="#0d9488" d="M860,545 H960"/>
+  <path class="wire" stroke="#0d9488" d="M1030,545 H1070"/>
+  <path class="wire" stroke="#0d9488" d="M860,630 H960"/>
+  <path class="wire" stroke="#0d9488" d="M1030,630 H1070"/>
+
+  <!-- relay coil drive -->
+  <path class="wire" stroke="#2563eb" d="M860,370 H1180"/>
+
+  <!-- relay dry contact -->
+  <path class="wire" stroke="#a16207" d="M1400,290 H1470 V670 H1240 V700"/>
+  <path class="wire" stroke="#a16207" d="M1400,330 H1520 V690 H1340 V700"/>
+
+  <!-- ============ ground symbols ============ -->
+  <g class="gnd">
+    <!-- OLED -->
+    <path d="M480,115 V125"/><path d="M469,125 H491"/><path d="M473,130 H487"/><path d="M477,135 H483"/>
+    <!-- Pro Mini -->
+    <path d="M620,680 V690"/><path d="M609,690 H631"/><path d="M613,695 H627"/><path d="M617,700 H623"/>
+    <!-- boost VOUT- -->
+    <path d="M800,810 H830"/><path d="M819,810 V820"/><path d="M808,820 H830"/><path d="M812,825 H826"/><path d="M816,830 H822"/>
+    <!-- button -->
+    <path d="M1070,270 V280"/><path d="M1059,280 H1081"/><path d="M1063,285 H1077"/><path d="M1067,290 H1073"/>
+    <!-- jumpers -->
+    <path d="M1070,460 V470"/><path d="M1059,470 H1081"/><path d="M1063,475 H1077"/><path d="M1067,480 H1073"/>
+    <path d="M1070,545 V555"/><path d="M1059,555 H1081"/><path d="M1063,560 H1077"/><path d="M1067,565 H1073"/>
+    <path d="M1070,630 V640"/><path d="M1059,640 H1081"/><path d="M1063,645 H1077"/><path d="M1067,650 H1073"/>
+    <!-- relay -->
+    <path d="M1330,470 V480"/><path d="M1319,480 H1341"/><path d="M1323,485 H1337"/><path d="M1327,490 H1333"/>
+    <!-- decoupling caps -->
+    <path d="M1130,740 V750"/><path d="M1119,750 H1141"/><path d="M1123,755 H1137"/><path d="M1127,760 H1133"/>
+  </g>
+
+  <!-- ============ +5 V badges ============ -->
+  <circle class="badge" cx="444" cy="85" r="16"/>
+  <text class="badgeTx" x="444" y="89" text-anchor="middle">+5 V</text>
+  <circle class="badge" cx="1250" cy="521" r="16"/>
+  <text class="badgeTx" x="1250" y="525" text-anchor="middle">+5 V</text>
+  <circle class="badge" cx="1130" cy="660" r="16"/>
+  <text class="badgeTx" x="1130" y="664" text-anchor="middle">+5 V</text>
+
+  <!-- decoupling caps -->
+  <line class="cap" x1="1110" y1="700" x2="1150" y2="700"/>
+  <line class="cap" x1="1110" y1="712" x2="1150" y2="712"/>
+  <text class="note" x="1046" y="656" text-anchor="end">C1 100 µF</text>
+  <text class="note" x="1046" y="672" text-anchor="end">C2 100 nF</text>
+
+  <!-- ============ DS1 OLED ============ -->
+  <rect class="box" x="520" y="60" width="380" height="110" rx="8"/>
+  <text class="t" x="600" y="90">DS1  SSD1306 128×64 OLED</text>
+  <text class="sub" x="600" y="108">I²C address 0x3C</text>
+  <text class="pinS" x="528" y="89">VCC</text>
+  <text class="pinS" x="528" y="119">GND</text>
+  <text class="pinS" x="620" y="163" text-anchor="middle">SDA</text>
+  <text class="pinS" x="700" y="163" text-anchor="middle">SCL</text>
+
+  <!-- ============ U1 Pro Mini ============ -->
+  <rect class="box" x="420" y="210" width="440" height="470" rx="8"/>
+  <text class="t" x="440" y="242" font-size="17">U1  Arduino Pro Mini</text>
+  <text class="sub" x="440" y="262">ATmega328P · 5 V / 16 MHz</text>
+  <text class="note" x="440" y="292">D13: on-board LED, 1 Hz heartbeat (all states)</text>
+  <text class="note" x="440" y="650">RAW: not connected</text>
+  <text class="note" x="440" y="668">FTDI header: programming only</text>
+
+  <text class="pinS" x="620" y="230" text-anchor="middle">A4</text>
+  <text class="pinS" x="700" y="230" text-anchor="middle">A5</text>
+  <text class="pinS" x="620" y="666" text-anchor="middle">GND</text>
+  <text class="pinS" x="700" y="666" text-anchor="middle">VCC</text>
+
+  <text class="pin" x="848" y="274" text-anchor="end">D2  Start/Reset</text>
+  <text class="pin" x="848" y="374" text-anchor="end">D4  Relay</text>
+  <text class="pin" x="848" y="464" text-anchor="end">D5  JP3</text>
+  <text class="pin" x="848" y="549" text-anchor="end">D6  JP2</text>
+  <text class="pin" x="848" y="634" text-anchor="end">D7  JP1</text>
+
+  <!-- ============ note: timing ============ -->
+  <rect x="912" y="70" width="262" height="142" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <text class="t" x="928" y="96" font-size="13">Timing</text>
+  <text class="pin" x="928" y="120">Press at 0:00 → latch preset, count</text>
+  <text class="pin" x="928" y="140">Tap while counting → +1 min, max = preset</text>
+  <text class="pin" x="928" y="160">Hold ≥ 0.7 s while counting → 0:00</text>
+  <text class="pin" x="928" y="180">0:00 → relay closes for 3 s</text>
+  <text class="pin" x="928" y="200">Idle 0:00 steady, no blink</text>
+
+  <!-- ============ note: 5 V load ============ -->
+  <rect x="880" y="880" width="270" height="120" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <text class="t" x="896" y="906" font-size="13">5 V rail</text>
+  <text class="pin" x="896" y="930">Pro Mini + OLED ≈ 25 mA</text>
+  <text class="pin" x="896" y="950">relay coil ≈ 70 mA (3 s only)</text>
+  <text class="note" x="896" y="970">≈ 100 mA peak, C1/C2 at relay</text>
+
+  <!-- ============ SW1 ============ -->
+  <g stroke="#16a34a" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <circle cx="930" cy="270" r="4" fill="#ffffff"/>
+    <circle cx="1020" cy="270" r="4" fill="#ffffff"/>
+    <line x1="916" y1="256" x2="1034" y2="256" stroke-width="3"/>
+    <line x1="975" y1="256" x2="975" y2="244"/>
+  </g>
+  <text class="t" x="975" y="238" text-anchor="middle" font-size="13">SW1  Start / +1 / Reset</text>
+  <text class="note" x="975" y="300" text-anchor="middle">momentary, to GND</text>
+  <text class="note" x="975" y="316" text-anchor="middle">tap = start or +1 min</text>
+  <text class="note" x="975" y="332" text-anchor="middle">hold 0.7 s = reset</text>
+
+  <!-- ============ JP3 / JP2 / JP1 + 10 kΩ pull-ups ============ -->
+  <g>
+    <rect class="boxline" x="940" y="448" width="110" height="24" rx="4" stroke="#0d9488"/>
+    <circle cx="960" cy="460" r="4" fill="#0d9488"/>
+    <circle cx="1030" cy="460" r="4" fill="#0d9488"/>
+    <line x1="960" y1="460" x2="1030" y2="460" stroke="#0d9488" stroke-width="5" stroke-linecap="round"/>
+
+    <rect class="boxline" x="940" y="533" width="110" height="24" rx="4" stroke="#0d9488"/>
+    <circle cx="960" cy="545" r="4" fill="#0d9488"/>
+    <circle cx="1030" cy="545" r="4" fill="#0d9488"/>
+    <line x1="960" y1="545" x2="1030" y2="545" stroke="#0d9488" stroke-width="5" stroke-linecap="round"/>
+
+    <rect class="boxline" x="940" y="618" width="110" height="24" rx="4" stroke="#0d9488"/>
+    <circle cx="960" cy="630" r="4" fill="#0d9488"/>
+    <circle cx="1030" cy="630" r="4" fill="#0d9488"/>
+    <line x1="960" y1="630" x2="1030" y2="630" stroke="#0d9488" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <text class="t" x="995" y="440" text-anchor="middle" font-size="13">JP3</text>
+  <text class="t" x="995" y="525" text-anchor="middle" font-size="13">JP2</text>
+  <text class="t" x="995" y="610" text-anchor="middle" font-size="13">JP1</text>
+
+  <!-- pull-ups: 10 kΩ from each jumper node to +5 V -->
+  <g>
+    <rect x="884" y="420" width="12" height="24" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+    <path class="wire" stroke="#dc2626" d="M890,420 V416"/>
+    <path class="wire" stroke="#0d9488" d="M890,444 V460"/>
+    <circle class="badge" cx="890" cy="402" r="14"/>
+    <text class="badgeTx" x="890" y="406" text-anchor="middle" font-size="9">+5V</text>
+    <text class="note" x="902" y="436">10k</text>
+
+    <rect x="884" y="505" width="12" height="24" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+    <path class="wire" stroke="#dc2626" d="M890,505 V501"/>
+    <path class="wire" stroke="#0d9488" d="M890,529 V545"/>
+    <circle class="badge" cx="890" cy="487" r="14"/>
+    <text class="badgeTx" x="890" y="491" text-anchor="middle" font-size="9">+5V</text>
+    <text class="note" x="902" y="521">10k</text>
+
+    <rect x="884" y="590" width="12" height="24" fill="#ffffff" stroke="#334155" stroke-width="2"/>
+    <path class="wire" stroke="#dc2626" d="M890,590 V586"/>
+    <path class="wire" stroke="#0d9488" d="M890,614 V630"/>
+    <circle class="badge" cx="890" cy="572" r="14"/>
+    <text class="badgeTx" x="890" y="576" text-anchor="middle" font-size="9">+5V</text>
+    <text class="note" x="902" y="606">10k</text>
+  </g>
+
+  <text class="note" x="890" y="690">Preset bits: JP1 = 4, JP2 = 2, JP3 = 1</text>
+  <text class="note" x="890" y="706">3 / 5 / 7 / 10 / 15 / 20 / 25 / 30 min</text>
+
+  <!-- ============ K1 relay ============ -->
+  <rect class="box" x="1180" y="240" width="220" height="230" rx="8"/>
+  <text class="t" x="1200" y="272">K1  Relay module</text>
+  <text class="sub" x="1200" y="292">5 V · 1 channel · active HIGH</text>
+  <text class="note" x="1200" y="312">COM–NO: dry contact</text>
+  <text class="pin" x="1192" y="378">IN</text>
+  <text class="pin" x="1388" y="294" text-anchor="end">COM</text>
+  <text class="pin" x="1388" y="334" text-anchor="end">NO</text>
+  <text class="pinS" x="1250" y="458" text-anchor="middle">VCC</text>
+  <text class="pinS" x="1330" y="458" text-anchor="middle">GND</text>
+
+  <!-- ============ BZ1 horn ============ -->
+  <rect class="box" x="1180" y="700" width="280" height="200" rx="8"/>
+  <text class="t" x="1200" y="744">BZ1  USB-C horn / buzzer</text>
+  <text class="sub" x="1200" y="764">120 dB · 5 tones · internal cell</text>
+  <text class="note" x="1200" y="782">wired-control leads (Button 1)</text>
+  <text class="note" x="1200" y="866">USB-C charge inlet</text>
+  <text class="pinS" x="1240" y="718" text-anchor="middle">D+</text>
+  <text class="pinS" x="1340" y="718" text-anchor="middle">GND</text>
+  <text class="pinS" x="1300" y="888" text-anchor="middle">VBUS</text>
+  <text class="pinS" x="1380" y="888" text-anchor="middle">GND</text>
+
+  <!-- ============ J1 USB-C inlet ============ -->
+  <rect class="box" x="40" y="740" width="200" height="130" rx="8"/>
+  <text class="t" x="58" y="800">J1  USB-C inlet</text>
+  <text class="sub" x="58" y="818">5 V charger</text>
+  <text class="note" x="58" y="836">CC1/CC2: 5.1 kΩ</text>
+  <text class="pinS" x="232" y="774" text-anchor="end">VBUS</text>
+  <text class="pinS" x="232" y="814" text-anchor="end">GND</text>
+
+  <!-- ============ U2 TP4056 ============ -->
+  <rect class="box" x="320" y="720" width="200" height="170" rx="8"/>
+  <text class="t" x="336" y="754">U2  TP4056</text>
+  <text class="note" x="336" y="772">Li-ion charger</text>
+  <text class="note" x="336" y="790">1 A · USB-C</text>
+  <text class="pinS" x="313" y="764" text-anchor="end">IN+</text>
+  <text class="pinS" x="313" y="824" text-anchor="end">IN−</text>
+  <text class="pinS" x="527" y="764">OUT+</text>
+  <text class="pinS" x="527" y="824">OUT−</text>
+  <text class="pinS" x="370" y="884" text-anchor="middle">B+</text>
+  <text class="pinS" x="470" y="884" text-anchor="middle">B−</text>
+
+  <!-- ============ BT1 18650 ============ -->
+  <rect class="box" x="340" y="930" width="160" height="80" rx="8"/>
+  <text class="t" x="356" y="962">BT1  18650</text>
+  <text class="note" x="356" y="980">3.7 V Li-ion</text>
+  <text class="note" x="356" y="996">protected cell</text>
+  <text class="pin" x="370" y="952" text-anchor="middle" font-size="15">+</text>
+  <text class="pin" x="470" y="952" text-anchor="middle" font-size="15">−</text>
+
+  <!-- ============ U3 boost ============ -->
+  <rect class="box" x="600" y="720" width="200" height="170" rx="8"/>
+  <text class="t" x="616" y="754">U3  CKCS BS01</text>
+  <text class="note" x="616" y="772">mini boost, 5 V preset</text>
+  <text class="note" x="616" y="790">feeds the 5 V rail</text>
+  <text class="pinS" x="594" y="764" text-anchor="end">VIN+</text>
+  <text class="pinS" x="594" y="824" text-anchor="end">VIN−</text>
+  <text class="pinS" x="700" y="738" text-anchor="middle">VOUT+</text>
+  <text class="pinS" x="806" y="794">VOUT−</text>
+  <text class="note" x="712" y="702" fill="#b91c1c">5 V</text>
+  <text class="note" x="616" y="866">OUT− = system GND</text>
+
+  <!-- ============ bus labels ============ -->
+  <text class="note" x="700" y="1072" text-anchor="middle" fill="#c2410c">VBUS → horn USB-C inlet</text>
+  <text class="note" x="800" y="1128" text-anchor="middle" fill="#c2410c">charger GND → horn USB-C inlet</text>
+
+  <!-- ============ footer ============ -->
+  <text class="note" x="40" y="1176">See CIRCUIT.md for the bill of materials, power-chain notes and the assembly/bring-up checklist.</text>
+</svg>
