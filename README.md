@@ -164,14 +164,16 @@ stateDiagram-v2
 made from `millis()` timestamps rather than by blocking. `millis()` subtraction is used
 everywhere, so the 49‑day rollover is a non-issue.
 
-A **firmware heartbeat on the on-board LED (D13)** runs from `loop()` in every state — it
-reports that the program is alive, so it looks the same while the timer waits at `0:00`,
-counts down or sounds the alarm; it is deliberately **not** a state indicator.
-`heartbeatLed()` compares `millis() / LED_HEARTBEAT_MS` against the last phase, so the pin is
-written at most twice per second and the period can't drift. It has its own constant rather
-than sharing `BLINK_MS`, so changing the alarm blink rate leaves the heartbeat at 1 Hz.
-No wiring is needed — the Pro Mini already has that LED on the board (it is tied to VCC,
-hence `LED_ON = LOW`; swap `LED_ON`/`LED_OFF` for an Uno/Nano-style active-high LED).
+A **status LED on the on-board LED (D13)** is driven from `loop()`: it is **dark while the
+timer waits at `0:00`** and **blinks at 1 Hz while the countdown runs**, so the board itself
+tells you whether the timer is counting without looking at the display. It stays dark on the
+splash and while the alarm sounds. `statusLed()` compares `millis() / LED_BLINK_MS` against
+the last phase, so the pin is written at most twice per second and the period can't drift.
+It has its own constant rather than sharing `BLINK_MS`, so changing the alarm blink rate
+leaves the LED at 1 Hz.
+No wiring is needed — the LED is already on the board. The sketch drives it active-HIGH
+(`LED_ACTIVE_HIGH = true`, i.e. the LED lights while D13 is HIGH); set that constant to
+`false` on boards whose LED is tied to VCC and therefore lights on LOW.
 
 ### Drawing
 
@@ -186,9 +188,9 @@ and whenever the idle top line flips.
 
 | Build | Flash | RAM |
 |---|---|---|
-| Release (`DEBUG_SERIAL 0`, `SIMULATION 0`) | 13 848 B (45 %) | 776 B (37 %) |
-| Debug (`DEBUG_SERIAL 1`) | 16 448 B (53 %) | 962 B (46 %) |
-| Debug + simulation (`DEBUG_SERIAL 1`, `SIMULATION 1`) | 16 690 B (54 %) | 946 B (46 %) |
+| Release (`DEBUG_SERIAL 0`, `SIMULATION 0`) | 13 862 B (45 %) | 776 B (37 %) |
+| Debug (`DEBUG_SERIAL 1`) | 16 412 B (53 %) | 962 B (46 %) |
+| Debug + simulation (`DEBUG_SERIAL 1`, `SIMULATION 1`) | 16 670 B (54 %) | 946 B (46 %) |
 
 Fonts cost 724 B (`logisoso42_tn`) + 2 000 B (`6x10_tf`). A `free RAM` probe is printed on
 the serial port in debug builds to keep an eye on stack headroom.
@@ -200,7 +202,7 @@ the serial port in debug builds to keep an eye on stack headroom.
 | D2 | Start / Reset button → GND |
 | D4 | Relay module IN (HIGH = contact closed) |
 | D5 / D6 / D7 | Preset jumpers → GND (D7 = MSB), 10 kΩ pull-ups to +5 V |
-| D13 | On-board LED — 1 Hz heartbeat in all states (no wiring) |
+| D13 | On-board LED — off at `0:00`, 1 Hz blink while counting (no wiring) |
 | A4 / A5 | OLED SDA / SCL |
 | VCC / GND | 5 V rail from the CKCS BS01 boost / common ground |
 
@@ -241,7 +243,7 @@ is compiled out. Example:
 ```
 ArdTimer 1.0 | free RAM 1123 B
 Button D2, Relay D4
-On-board LED D13: 1 Hz heartbeat (all states, not a state cue)
+On-board LED D13: off at 0:00, 1 Hz blink while counting
 [0] jumpers 001 = 5 min
 [2002] BOOT -> IDLE  free RAM 1240 B
 [5310] D2 pressed
@@ -272,7 +274,7 @@ returns to idle — so it keeps cycling for as long as you leave it running.
 ```
 ArdTimer 1.0 | free RAM 1147 B
 Button D2, Relay D4
-On-board LED D13: 1 Hz heartbeat (all states, not a state cue)
+On-board LED D13: off at 0:00, 1 Hz blink while counting
 [SIM] simulation build: preset fixed at 5 min, auto-start after 60 s idle
 [0] jumpers 000 (ignored in simulation)
 [2001] BOOT -> IDLE  free RAM 1250 B
@@ -306,7 +308,8 @@ run would be silent.
 | `RELAY_MS` | Buzzer on-time at 0:00 | 3000 ms |
 | `BOOT_MS` | Splash duration | 2000 ms |
 | `BLINK_MS` | Half-period of the alarm `0:00` blink | 500 ms |
-| `LED_HEARTBEAT_MS` | Half-period of the D13 firmware heartbeat (all states) | 500 ms |
+| `LED_BLINK_MS` | Half-period of the D13 countdown blink (`RUNNING` only) | 500 ms |
+| `LED_ACTIVE_HIGH` | D13 polarity: `true` = lights on HIGH, `false` = lights on LOW | `true` |
 | `DEBOUNCE_MS` | Button debounce window | 25 ms |
 | `LONG_PRESS_MS` | Hold time that turns a press into a reset | 700 ms |
 | `IDLE_LABEL_MS` | Idle top line: how long the preset stays visible | 7000 ms |

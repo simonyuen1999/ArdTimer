@@ -9,7 +9,7 @@
     Preset jumpers  D7  D6  D5 -> GND, one 10 kOhm pull-up each to +5 V
                     (closed jumper = 1; the 10k keeps the open state solid,
                      the AVR pull-up stays enabled as a fallback)
-    On-board LED    D13 blinks at 1 Hz as a firmware heartbeat in every state
+    On-board LED    D13: off while idle at 0:00, blinks at 1 Hz while counting
 
   Preset table (D7 D6 D5, 1 = jumper fitted)
     0 0 0 = 3 min     1 0 0 = 15 min
@@ -69,10 +69,12 @@ const char RELEASE[] = "Rel: 2026-Nov-30";
 static const uint8_t PIN_BUTTON = 2;   // start at 0:00, abort while running
 static const uint8_t PIN_RELAY = 4;
 static const uint8_t PIN_LED = 13;     // on-board LED, no wiring needed
-// The Pro Mini ties the on-board LED to VCC, so it lights when D13 is LOW.
-// Swap these two if your board drives the LED from GND instead (Uno/Nano style).
-static const uint8_t LED_ON = LOW;
-static const uint8_t LED_OFF = HIGH;
+// On-board LED polarity: this board lights the LED while D13 is HIGH (the LED sits
+// between the pin and GND). Boards that tie the LED to VCC instead - some Pro Mini
+// clones do - light it on LOW: set LED_ACTIVE_HIGH to false for those.
+static const bool LED_ACTIVE_HIGH = true;
+static const uint8_t LED_ON = LED_ACTIVE_HIGH ? HIGH : LOW;
+static const uint8_t LED_OFF = LED_ACTIVE_HIGH ? LOW : HIGH;
 // Preset columns are wired left to right as in the table above, D7 first (MSB).
 // Each column has an external 10 kOhm pull-up to +5 V; the internal pull-up is kept
 // enabled so the input still has a defined level if a resistor is missing.
@@ -86,7 +88,7 @@ static const uint16_t PRESET_MINUTES[8] = {3, 5, 7, 10, 15, 20, 25, 30};
 static const uint16_t BOOT_MS = 2000;
 static const uint16_t RELAY_MS = 3000;
 static const uint16_t BLINK_MS = 500;            // 0:00 display blink, half period (1 Hz)
-static const uint16_t LED_HEARTBEAT_MS = 500;    // D13 heartbeat, half period (1 Hz)
+static const uint16_t LED_BLINK_MS = 500;        // D13 countdown blink, half period (1 Hz)
 static const uint16_t LONG_PRESS_MS = 700;       // held this long while counting = reset
 static const uint16_t IDLE_LABEL_MS = 7000;      // idle top line: preset shown this long
 static const uint16_t IDLE_HINT_MS = 3000;       // ... then the "press the button" hint
@@ -228,12 +230,12 @@ bool simAutoStart(uint32_t now) {
 #endif
 }
 
-// Firmware heartbeat on the on-board LED: always 1 Hz, in every state. It says
-// "the program is running", not "the timer is doing something", so it is driven
-// from its own constant and never from the display blink.
-void heartbeatLed(uint32_t now) {
+// Status LED on the on-board LED: dark while the timer waits at 0:00 (and on the
+// splash / alarm), 1 Hz blink while the countdown runs. It mirrors the countdown
+// only, so it is driven from its own constant and never from the display blink.
+void statusLed(State s, uint32_t now) {
   static int8_t phase = -1;
-  int8_t next = ((now / LED_HEARTBEAT_MS) & 1) ? 0 : 1;
+  int8_t next = (s == RUNNING && ((now / LED_BLINK_MS) & 1) == 0) ? 1 : 0;
   if (next != phase) {
     phase = next;
     digitalWrite(PIN_LED, next ? LED_ON : LED_OFF);
@@ -389,7 +391,7 @@ void setup() {
     pinMode(PIN_CFG[i], INPUT_PULLUP);
   }
 
-  digitalWrite(PIN_LED, LED_OFF);   // heartbeat starts dark
+  digitalWrite(PIN_LED, LED_OFF);   // idle LED is dark
   pinMode(PIN_LED, OUTPUT);
 
   button.lastRead = button.stable = (digitalRead(PIN_BUTTON) == LOW);
@@ -408,7 +410,7 @@ void setup() {
   Serial.print(PIN_BUTTON);
   Serial.print(F(", Relay D"));
   Serial.println(PIN_RELAY);
-  Serial.println(F("On-board LED D13: 1 Hz heartbeat (all states, not a state cue)"));
+  Serial.println(F("On-board LED D13: off at 0:00, 1 Hz blink while counting"));
 #if SIMULATION
   Serial.print(F("[SIM] simulation build: preset fixed at "));
   Serial.print(SIM_PRESET_MINUTES);
@@ -426,8 +428,6 @@ void loop() {
   uint32_t now = millis();
   ButtonEvent ev = pollButton(button, now);
   uint8_t cfg = readPresetIndex();
-
-  heartbeatLed(now);
 
 #if DEBUG_SERIAL
   if ((int8_t)cfg != dbgLastCfg) {
@@ -503,6 +503,8 @@ void loop() {
       }
       break;
   }
+
+  statusLed(state, now);
 
   uint8_t phase = (state == ALARM) ? (uint8_t)((now / BLINK_MS) & 1) : 0;
   uint8_t page = (state == IDLE) ? idleLabelPage(now) : 0;

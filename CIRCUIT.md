@@ -118,7 +118,7 @@ ArdTimer – they belong to the horn control line described in §6.
 | `D7` | input, 10 kΩ pull-up | Preset column 1 → GND (R1) | `PIN_CFG[0]` (MSB) |
 | `D6` | input, 10 kΩ pull-up | Preset column 2 → GND (R2) | `PIN_CFG[1]` |
 | `D5` | input, 10 kΩ pull-up | Preset column 3 → GND (R3) | `PIN_CFG[2]` (LSB) |
-| `D13` | output | on-board LED, 1 Hz firmware heartbeat (all states) | `PIN_LED` |
+| `D13` | output | on-board LED, off at `0:00`, 1 Hz blink while counting | `PIN_LED` |
 
 OLED `VCC` goes to the 5 V rail, OLED `GND` to system ground.
 The single button relies on the internal pull-up only (short, local wiring). The three preset
@@ -218,11 +218,12 @@ connector/harness.
    output – the CKCS BS01 module is preset, it must read 4.9–5.1 V.
 2. Power up: the OLED shows `ArdTimer`, `1.0` and `Rel: 2026-Nov-30` for 2 s, then a steady
    `0:00` whose top line alternates between `Timer: nn min` and `Black button to START`.
-   The relay must stay released (no click).
+   The relay must stay released (no click) and the on-board LED D13 must stay dark.
 3. Change a jumper – the `Timer: nn min` line must follow immediately. With the jumper
    removed, `D5`/`D6`/`D7` must sit at ~5 V (10 kΩ to +5 V); with it fitted, at 0 V.
    A pin that hangs around 1–3 V means a missing or wrong pull-up.
-4. Press the button: the big `MM:SS` counts down once per second; the label keeps the preset.
+4. Press the button: the big `MM:SS` counts down once per second; the label keeps the preset
+   and the on-board LED D13 blinks at 1 Hz.
 5. Tap it while counting: the timer gains a minute, and a tap that would pass the preset
    wraps back to the preset instead. Hold it ≥ 0.7 s: back to a steady `0:00`, relay never
    clicks.
@@ -250,7 +251,8 @@ connector/harness.
 | `IDLE_HINT_MS` | Idle top line: "START" hint visible time | 3000 ms |
 | `VERSION` / `RELEASE` | Splash strings | `"1.0"` / `"Rel: 2026-Nov-30"` |
 | `DIGIT_ADV` / `COLON_ADV` | Fixed cell widths of the display font (must match the font) | 27 / 15 px |
-| `LED_HEARTBEAT_MS` | Half-period of the D13 heartbeat (all states) | 500 ms |
+| `LED_BLINK_MS` | Half-period of the D13 countdown blink (`RUNNING` only) | 500 ms |
+| `LED_ACTIVE_HIGH` | D13 polarity: `true` = lights on HIGH, `false` = lights on LOW | `true` |
 | `RELAY_ON` / `RELAY_OFF` | Relay trigger levels | `HIGH` / `LOW` |
 | `PIN_CFG[3]` | Jumper pins, column 1 → 3 | `{7, 6, 5}` |
 | `DEBUG_SERIAL` | Serial debug build switch | `0` (compiled out) |
@@ -285,7 +287,7 @@ adds ~2.3 kB of flash and 128 B of serial buffers and traces:
 ```
 ArdTimer 1.0 | free RAM 1123 B
 Button D2, Relay D4
-On-board LED D13: 1 Hz heartbeat (all states, not a state cue)
+On-board LED D13: off at 0:00, 1 Hz blink while counting
 [0] jumpers 000 = 3 min
 [2002] BOOT -> IDLE  free RAM 1240 B
 [5310] D2 pressed

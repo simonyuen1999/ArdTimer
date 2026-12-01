@@ -155,7 +155,7 @@
   <rect class="box" x="420" y="210" width="440" height="470" rx="8"/>
   <text class="t" x="440" y="242" font-size="17">U1  Arduino Pro Mini</text>
   <text class="sub" x="440" y="262">ATmega328P · 5 V / 16 MHz</text>
-  <text class="note" x="440" y="292">D13: on-board LED, 1 Hz heartbeat (all states)</text>
+  <text class="note" x="440" y="292">D13: on-board LED, off at 0:00, 1 Hz blink while counting</text>
   <text class="note" x="440" y="650">RAW: not connected</text>
   <text class="note" x="440" y="668">FTDI header: programming only</text>
 
