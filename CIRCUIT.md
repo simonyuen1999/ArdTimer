@@ -216,8 +216,9 @@ connector/harness.
 
 1. **Before inserting the cell:** power the boost from a bench supply or the cell and measure its
    output – the CKCS BS01 module is preset, it must read 4.9–5.1 V.
-2. Power up: the OLED shows `ArdTimer` / `1.0` for 2 s, then `Timer: nn min` with a
-   steady `0:00` (no blink). The relay must stay released (no click).
+2. Power up: the OLED shows `ArdTimer`, `1.0` and `Rel: 2026-Nov-30` for 2 s, then a steady
+   `0:00` whose top line alternates between `Timer: nn min` and `Black button to START`.
+   The relay must stay released (no click).
 3. Change a jumper – the `Timer: nn min` line must follow immediately. With the jumper
    removed, `D5`/`D6`/`D7` must sit at ~5 V (10 kΩ to +5 V); with it fitted, at 0 V.
    A pin that hangs around 1–3 V means a missing or wrong pull-up.
@@ -245,6 +246,10 @@ connector/harness.
 | `RELAY_MS` | Horn on-time at 0:00 | 3000 ms |
 | `BLINK_MS` | Half-period of the alarm 0:00 blink | 500 ms |
 | `LONG_PRESS_MS` | Hold time that turns a press into a reset | 700 ms |
+| `IDLE_LABEL_MS` | Idle top line: preset visible time | 7000 ms |
+| `IDLE_HINT_MS` | Idle top line: "START" hint visible time | 3000 ms |
+| `VERSION` / `RELEASE` | Splash strings | `"1.0"` / `"Rel: 2026-Nov-30"` |
+| `DIGIT_ADV` / `COLON_ADV` | Fixed cell widths of the display font (must match the font) | 27 / 15 px |
 | `LED_HEARTBEAT_MS` | Half-period of the D13 heartbeat (all states) | 500 ms |
 | `RELAY_ON` / `RELAY_OFF` | Relay trigger levels | `HIGH` / `LOW` |
 | `PIN_CFG[3]` | Jumper pins, column 1 → 3 | `{7, 6, 5}` |
@@ -274,7 +279,7 @@ two inputs are faked. Keep `DEBUG_SERIAL 1` while simulating to see:
 
 `DEBUG_SERIAL` is a compile-time switch at the top of [ArdTimer.ino](ArdTimer.ino). With
 `#define DEBUG_SERIAL 0` every trace statement and its flash strings are removed by the
-preprocessor, so the release build stays at ~13.6 kB flash / 738 B RAM. Setting it to `1`
+preprocessor, so the release build stays at ~13.8 kB flash / 776 B RAM. Setting it to `1`
 adds ~2.3 kB of flash and 128 B of serial buffers and traces:
 
 ```

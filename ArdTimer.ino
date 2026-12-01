@@ -18,8 +18,9 @@
     0 1 1 = 10 min    1 1 1 = 30 min
 
   Behaviour (one button, no separate reset)
-    Power up   : splash with version for 2 s
-    Idle       : "Timer: nn min" + a steady 0:00 (no blink), waiting for a press
+    Power up   : splash "ArdTimer" / "1.0" / "Rel: 2026-Nov-30" for 2 s
+    Idle       : steady 0:00; the top line shows "Timer: nn min" for 7 s and then
+                 "Black button to START" for 3 s, repeating
     Press      : at 0:00 the preset is latched and the countdown starts
     Short press while counting : one more minute, capped at the preset - tapping
                  when it would overrun wraps back to the preset and counts from there
@@ -63,6 +64,7 @@
 U8G2_SSD1306_128X64_NONAME_1_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 
 const char VERSION[] = "1.0";
+const char RELEASE[] = "Rel: 2026-Nov-30";
 
 static const uint8_t PIN_BUTTON = 2;   // start at 0:00, abort while running
 static const uint8_t PIN_RELAY = 4;
@@ -86,12 +88,23 @@ static const uint16_t RELAY_MS = 3000;
 static const uint16_t BLINK_MS = 500;            // 0:00 display blink, half period (1 Hz)
 static const uint16_t LED_HEARTBEAT_MS = 500;    // D13 heartbeat, half period (1 Hz)
 static const uint16_t LONG_PRESS_MS = 700;       // held this long while counting = reset
+static const uint16_t IDLE_LABEL_MS = 7000;      // idle top line: preset shown this long
+static const uint16_t IDLE_HINT_MS = 3000;       // ... then the "press the button" hint
 static const uint8_t DEBOUNCE_MS = 25;
 
 // Layout: "MM:SS" is 123 x 42 px, so 2 px margins left/right, label above it.
 static const uint8_t SCREEN_W = 128;
 static const uint8_t LABEL_BASELINE = 10;
 static const uint8_t TIME_BASELINE = 62;
+// Splash: title, then the version lifted up to leave room for the release line.
+static const uint8_t SPLASH_TITLE_BASELINE = 9;
+static const uint8_t SPLASH_VERSION_BASELINE = 52;
+// logisoso42 advances 27 px per digit and 15 px for the colon: the time is always
+// 123 px wide, so the digits are placed on fixed cells and can never shift.
+static const uint8_t DIGIT_ADV = 27;
+static const uint8_t COLON_ADV = 15;
+static const uint8_t TIME_WIDTH = 4 * DIGIT_ADV + COLON_ADV;   // 123 px
+static const uint8_t TIME_X = (SCREEN_W - TIME_WIDTH) / 2;     // 2 px
 
 enum State : uint8_t { BOOT, IDLE, RUNNING, ALARM };
 
@@ -257,6 +270,12 @@ uint16_t remainingSeconds(uint32_t now) {
   return (uint16_t)((left + 999UL) / 1000UL);
 }
 
+// Idle top line alternates: the preset for IDLE_LABEL_MS, then the press hint.
+uint8_t idleLabelPage(uint32_t now) {
+  uint32_t cycle = (now - stateSince) % (IDLE_LABEL_MS + IDLE_HINT_MS);
+  return cycle < IDLE_LABEL_MS ? 0 : 1;
+}
+
 // Short press while counting: one more minute on the running timer, capped at the
 // jumper preset. If that minute would overrun the preset, the countdown instead
 // wraps back to the full preset and keeps counting down from there.
@@ -283,19 +302,25 @@ void drawSmallCentered(const char *text, uint8_t baseline) {
   oled.drawStr((SCREEN_W - oled.getStrWidth(text)) / 2, baseline, text);
 }
 
+// Fixed-cell rendering: every glyph gets the same x, so a narrow '1' (or any other
+// digit) can never move the string. getStrWidth() cannot be used here because it
+// replaces the last glyph's advance with its ink width - with a trailing '1' that
+// shortens the string by 5 px and the whole "MM:SS" jumps 2 px to the right.
 void drawTime(uint16_t totalSeconds) {
-  char text[6];
   uint8_t mm = totalSeconds / 60;
   uint8_t ss = totalSeconds % 60;
-  text[0] = '0' + mm / 10;
-  text[1] = '0' + mm % 10;
-  text[2] = ':';
-  text[3] = '0' + ss / 10;
-  text[4] = '0' + ss % 10;
-  text[5] = '\0';
 
-  oled.setFont(u8g2_font_logisoso42_tn);   // 27 px advance per digit, tabular
-  oled.drawStr((SCREEN_W - oled.getStrWidth(text)) / 2, TIME_BASELINE, text);
+  oled.setFont(u8g2_font_logisoso42_tn);
+  uint8_t x = TIME_X;
+  oled.drawGlyph(x, TIME_BASELINE, '0' + mm / 10);
+  x += DIGIT_ADV;
+  oled.drawGlyph(x, TIME_BASELINE, '0' + mm % 10);
+  x += DIGIT_ADV;
+  oled.drawGlyph(x, TIME_BASELINE, ':');
+  x += COLON_ADV;
+  oled.drawGlyph(x, TIME_BASELINE, '0' + ss / 10);
+  x += DIGIT_ADV;
+  oled.drawGlyph(x, TIME_BASELINE, '0' + ss % 10);
 }
 
 void drawPresetLabel(uint8_t minutes) {
@@ -319,13 +344,18 @@ void drawScreen() {
 
   switch (state) {
     case BOOT:
-      drawSmallCentered("ArdTimer", LABEL_BASELINE);
+      drawSmallCentered("ArdTimer", SPLASH_TITLE_BASELINE);
       oled.setFont(u8g2_font_logisoso42_tn);
-      oled.drawStr((SCREEN_W - oled.getStrWidth(VERSION)) / 2, TIME_BASELINE, VERSION);
+      oled.drawStr((SCREEN_W - oled.getStrWidth(VERSION)) / 2, SPLASH_VERSION_BASELINE, VERSION);
+      drawSmallCentered(RELEASE, TIME_BASELINE);
       break;
 
     case IDLE:
-      drawPresetLabel(presetMinutesFor(readPresetIndex()));
+      if (idleLabelPage(now) == 0) {
+        drawPresetLabel(presetMinutesFor(readPresetIndex()));
+      } else {
+        drawSmallCentered("Black button to START", LABEL_BASELINE);
+      }
       drawTime(0);             // steady while waiting for a press, no blink
       break;
 
@@ -475,8 +505,10 @@ void loop() {
   }
 
   uint8_t phase = (state == ALARM) ? (uint8_t)((now / BLINK_MS) & 1) : 0;
+  uint8_t page = (state == IDLE) ? idleLabelPage(now) : 0;
   uint16_t shown = (state == RUNNING) ? remainingSeconds(now) : 0;
-  uint32_t key = ((uint32_t)state << 24) | ((uint32_t)cfg << 20) | ((uint32_t)shown << 8) | phase;
+  uint32_t key = ((uint32_t)state << 24) | ((uint32_t)cfg << 20) | ((uint32_t)shown << 8) |
+                 ((uint32_t)page << 1) | phase;
 
 #if DEBUG_SERIAL
   if (state == RUNNING && shown != dbgLastShown) {

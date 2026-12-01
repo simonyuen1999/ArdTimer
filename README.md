@@ -16,7 +16,7 @@ for 3 seconds at 0:00 to sound a USB‑C rechargeable horn/buzzer.
 | Event | Behaviour |
 |---|---|
 | Power on | Version splash (`ArdTimer` / `1.0`) for 2 s |
-| Idle | `Timer: nn min` in a small font, `0:00` in the biggest font, held steady (no blink) |
+| Idle | Steady `0:00`; the top line shows `Timer: nn min` for 7 s, then `Black button to START` for 3 s, repeating |
 | **Press at 0:00** | Latches the jumper preset and counts down `MM:SS` |
 | **Short tap while counting** | Adds one minute to the running timer (`4:00` → `5:00`); past the jumper preset it wraps back to the preset and counts down again |
 | **Hold ≥ 0.7 s while counting** | Resets to a steady `0:00`; the relay is **never** fired |
@@ -48,7 +48,8 @@ as a fallback.
 
 **Start a countdown**
 
-1. Check the top line of the display — `Timer: 15 min` tells you what the header is set to.
+1. Check the top line of the display — it alternates between `Timer: 15 min` (what the
+   header is set to) and `Black button to START`.
 2. Press the button (D2) briefly. The big digits change from `0:00` to `15:00` and step down
    once per second (`14:59`, `14:58`, …). The top line keeps showing the preset.
 3. Nothing else is needed — at `0:00` the relay closes for 3 s and the buzzer sounds.
@@ -89,13 +90,17 @@ never also adds a minute. Pressing during the 3 s buzz silences it immediately i
         │  Timer: 15 min             │        │        Timer: 15 min       │
         │                            │        │                            │
         │   ██  ██  ██  ██  ██       │        │   ██  ██  ██  ██  ██       │
-        │   15:00   (42 px high)     │        │   14:59   (updates 1/s)    │
+        │   00:00   (42 px high)     │        │   14:59   (updates 1/s)    │
         │                            │        │                            │
         └────────────────────────────┘        └────────────────────────────┘
-                  idle, steady 0:00                 running
+              idle, steady 0:00                    running
+        (top line alternates with the hint below)
 
-  Power-on:  "ArdTimer" (small)  +  "1.0" (big)   for 2 s
-  Alarm   :  "Done"     (small)  +  "0:00" (big)  while the relay is closed
+  Idle hint  :  "Black button to START" (small) + 0:00, 3 s out of every 10 s
+  Power-on   :  "ArdTimer" (small)
+                "1.0" (big)
+                "Rel: 2026-Nov-30" (small)           for 2 s
+  Alarm      :  "Done" (small) + blinking "0:00"      while the relay is closed
 ```
 
 Fonts are U8g2 bitmap fonts:
@@ -105,8 +110,14 @@ Fonts are U8g2 bitmap fonts:
 | `MM:SS` | `u8g2_font_logisoso42_tn` | 123 × 42 px — the largest that fits 128 px wide with the label above |
 | Label / splash / `Done` | `u8g2_font_6x10_tf` | 6 × 10 px |
 
-All ten digits advance exactly 27 px in `logisoso42`, so the string width is constant
-(4 × 27 + 15 = 123 px) and the numbers never jitter horizontally as they count.
+All ten digits advance exactly 27 px in `logisoso42` and the colon 15 px, so `MM:SS` is
+always 123 px wide. The time is therefore drawn **glyph by glyph on fixed cells**
+(`DIGIT_ADV = 27`, `COLON_ADV = 15`, `TIME_X = 2`) instead of with `drawStr()`: u8g2's
+`getStrWidth()` replaces the *last* glyph's advance with its ink width, and since `1` is only
+11 px of ink against 21 px for the other digits, a trailing `1` would shorten the string by
+5 px and the whole `MM:SS` would jump 2 px to the right. With fixed cells the digit columns
+never move, whatever value is shown.
+
 Layout constants in the sketch: `LABEL_BASELINE = 10`, `TIME_BASELINE = 62`.
 
 ---
@@ -134,7 +145,9 @@ stateDiagram-v2
 ```
 
 * `BOOT` – splash only; the button is polled but its edge is consumed and ignored.
-* `IDLE` – `0:00` is drawn steadily (no blink) and the jumper header is read every loop.
+* `IDLE` – the top line alternates between the preset and the press hint
+  (`idleLabelPage()`: 7 s preset, 3 s hint, cycled from the moment idle was entered), the
+  `0:00` is drawn steadily, and the jumper header is read every loop.
 * `RUNNING` – deadline based: `endAt = millis() + minutes × 60000`, so the countdown
   cannot drift even if a frame takes long. `remainingSeconds()` rounds up and treats a
   passed deadline as 0. A **release** before `LONG_PRESS_MS` calls `addMinute()`, which
@@ -164,17 +177,18 @@ hence `LED_ON = LOW`; swap `LED_ON`/`LED_OFF` for an Uno/Nano-style active-high 
 
 The display is driven in **page mode** (`U8G2_SSD1306_128X64_NONAME_1_HW_I2C`, 128 B of
 RAM instead of a 1 KB framebuffer) and only repainted when something visible changes.
-`loop()` builds a frame key from `state`, jumper index, displayed seconds and blink phase;
-an identical key skips the I²C transfer entirely. In practice the screen is rewritten once
-per second while running, plus twice per second while the alarm `0:00` blinks.
+`loop()` builds a frame key from `state`, jumper index, displayed seconds, blink phase and
+the idle label page; an identical key skips the I²C transfer entirely. In practice the screen
+is rewritten once per second while running, twice per second while the alarm `0:00` blinks,
+and whenever the idle top line flips.
 
 ### Resource budget (ATmega328P: 32 KB flash / 2 KB RAM)
 
 | Build | Flash | RAM |
 |---|---|---|
-| Release (`DEBUG_SERIAL 0`, `SIMULATION 0`) | 13 596 B (44 %) | 738 B (36 %) |
-| Debug (`DEBUG_SERIAL 1`) | 16 160 B (52 %) | 924 B (45 %) |
-| Debug + simulation (`DEBUG_SERIAL 1`, `SIMULATION 1`) | 16 430 B (53 %) | 908 B (44 %) |
+| Release (`DEBUG_SERIAL 0`, `SIMULATION 0`) | 13 848 B (45 %) | 776 B (37 %) |
+| Debug (`DEBUG_SERIAL 1`) | 16 448 B (53 %) | 962 B (46 %) |
+| Debug + simulation (`DEBUG_SERIAL 1`, `SIMULATION 1`) | 16 690 B (54 %) | 946 B (46 %) |
 
 Fonts cost 724 B (`logisoso42_tn`) + 2 000 B (`6x10_tf`). A `free RAM` probe is printed on
 the serial port in debug builds to keep an eye on stack headroom.
@@ -295,6 +309,10 @@ run would be silent.
 | `LED_HEARTBEAT_MS` | Half-period of the D13 firmware heartbeat (all states) | 500 ms |
 | `DEBOUNCE_MS` | Button debounce window | 25 ms |
 | `LONG_PRESS_MS` | Hold time that turns a press into a reset | 700 ms |
+| `IDLE_LABEL_MS` | Idle top line: how long the preset stays visible | 7000 ms |
+| `IDLE_HINT_MS` | Idle top line: how long the "START" hint stays visible | 3000 ms |
+| `VERSION` | Big string on the splash | `"1.0"` |
+| `RELEASE` | Small line under the version | `"Rel: 2026-Nov-30"` |
 | `SIMULATION` | 1 = ignore jumpers, fixed preset, auto-start when idle | `1` in this build |
 | `SIM_PRESET_MINUTES` | Preset used while simulating | `5` min |
 | `SIM_AUTO_START_MS` | Idle time before the simulated Start press | `60000` ms |
@@ -308,7 +326,7 @@ run would be silent.
 |---|---|
 | Blank display, relay silent | OLED not at `0x3C`, SDA/SCL swapped, 5 V rail missing |
 | `Timer: nn min` does not follow the jumpers | Jumper not to GND, missing/broken 10 kΩ pull-up (pin floats at 1–3 V instead of ~5 V), or the header order is mirrored (adjust `PIN_CFG`) |
-| Numbers jitter or clip at the edges | A different U8g2 font was substituted; re-measure the width |
+| Numbers shift sideways while counting | `drawTime()` must keep using fixed cells (`DIGIT_ADV`/`COLON_ADV`); centring with `getStrWidth()` moves the string when the last digit is `1` |
 | Relay clicks at power‑up | Module is active LOW – swap `RELAY_ON` / `RELAY_OFF` |
 | OLED resets or flickers when the relay closes | 5 V rail sagging: check C1/C2, that the CKCS BS01 can deliver the ~100 mA relay peak, and the battery charge |
 | Buzzer never sounds | Relay wired to `NC` instead of `NO`, or the horn's control pair identified incorrectly ([CIRCUIT.md §6](CIRCUIT.md)) |

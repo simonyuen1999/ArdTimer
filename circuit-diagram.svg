@@ -177,7 +177,7 @@
   <text class="pin" x="928" y="140">Tap while counting → +1 min, max = preset</text>
   <text class="pin" x="928" y="160">Hold ≥ 0.7 s while counting → 0:00</text>
   <text class="pin" x="928" y="180">0:00 → relay closes for 3 s</text>
-  <text class="pin" x="928" y="200">Idle 0:00 steady, no blink</text>
+  <text class="pin" x="928" y="200">Idle: label 7 s, hint 3 s (0:00 steady)</text>
 
   <!-- ============ note: 5 V load ============ -->
   <rect x="880" y="880" width="270" height="120" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
